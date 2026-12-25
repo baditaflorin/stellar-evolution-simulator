@@ -64,8 +64,7 @@ def final_core_mass(mass, remnant):
     return max(4.0, 0.28 * mass + 1.4)
 
 
-def total_lifetime_gyr(mass, remnant):
-    main = 10.0 * mass ** -2.5
+def total_lifetime_gyr(mass, main, remnant):
     if mass < 0.5:
         return max(80.0, main * 1.18)
     if remnant == "White dwarf":
@@ -73,6 +72,18 @@ def total_lifetime_gyr(mass, remnant):
     if remnant == "Neutron star":
         return main * 1.055
     return main * 1.035
+
+
+def age_for_progress(progress, main, lifetime):
+    """The film gives each phase the same share of its time for every star, so that
+    the short last phases can be seen. The age follows the star: the main sequence
+    ends at main, and its birth takes about 0.5% of that (50 million years for the Sun)."""
+    birth = main * 0.005
+    if progress < 0.035:
+        return birth * progress / 0.035
+    if progress < 0.68:
+        return lerp(birth, main, (progress - 0.035) / 0.645)
+    return lerp(main, lifetime, (progress - 0.68) / 0.32)
 
 
 def phase_for_progress(progress, mass, remnant):
@@ -89,9 +100,9 @@ def phase_for_progress(progress, mass, remnant):
     return remnant
 
 
-def sample_track(mass, sample_count=260):
+def sample_track(mass, main, sample_count=260):
     remnant = remnant_for_mass(mass)
-    lifetime = total_lifetime_gyr(mass, remnant)
+    lifetime = total_lifetime_gyr(mass, main, remnant)
     lum_ms = main_sequence_luminosity(mass)
     radius_ms = main_sequence_radius(mass)
     temp_ms = temperature_from_lum_radius(lum_ms, radius_ms)
@@ -111,7 +122,7 @@ def sample_track(mass, sample_count=260):
     for idx in range(sample_count):
         progress = idx / (sample_count - 1)
         phase = phase_for_progress(progress, mass, remnant)
-        age = lifetime * progress
+        age = age_for_progress(progress, main, lifetime)
 
         if progress < 0.035:
             s = smoothstep(progress / 0.035)
@@ -189,7 +200,7 @@ def simulate_stellar_track(raw_input):
     mass = float(payload["massSolar"])
     mass = clamp(mass, 0.1, 80.0)
     remnant = remnant_for_mass(mass)
-    track = sample_track(mass)
+    track = sample_track(mass, float(payload["mainSequenceGyr"]))
     summary = {
         "remnant": remnant,
         "lifetimeGyr": track[-1]["ageGyr"],

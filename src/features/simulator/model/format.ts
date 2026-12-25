@@ -17,7 +17,7 @@ export function formatMass(value: number) {
 
 export function formatAgeGyr(value: number) {
   if (value < 0.001) {
-    return `${precise.format(value * 1_000_000)} years`;
+    return `${precise.format(Math.round(value * 1_000_000_000))} years`;
   }
 
   if (value < 1) {

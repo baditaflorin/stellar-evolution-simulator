@@ -33,6 +33,7 @@ make smoke
 ## What V1 Does
 
 - Runs fully on GitHub Pages with no runtime backend, secrets, accounts, or database.
+- Plays a whole life in 11 seconds. The film slows down after the main sequence, so that the short last phases can be seen; the age on the screen is the age of the star in the model.
 - Lazy-loads Pyodide only when a simulation starts.
 - Lazy-loads Plotly only when chart data exists.
 - Shows the GitHub repository link, PayPal support link, version, and release commit in the UI.

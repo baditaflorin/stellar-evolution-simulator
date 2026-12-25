@@ -8,7 +8,7 @@ import {
   Sparkles,
   ThermometerSun,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useStoredNumber, useStoredString } from "../../shared/storage/localStorage";
 import {
   classifyRemnant,
@@ -45,6 +45,8 @@ export function SimulatorPage() {
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [playbackKey, setPlaybackKey] = useState(0);
+
+  const stopAtEnd = useCallback(() => setIsPlaying(false), []);
 
   const inputState = useMemo(
     () => massInputSchema.safeParse({ massSolar: mass }),
@@ -231,6 +233,7 @@ export function SimulatorPage() {
             playbackKey={playbackKey}
             result={result}
             isPlaying={isPlaying}
+            onEnded={stopAtEnd}
           />
         </div>
 

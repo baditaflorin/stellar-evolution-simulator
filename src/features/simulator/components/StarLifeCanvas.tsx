@@ -8,6 +8,7 @@ type StarLifeCanvasProps = {
   result: SimulationResult | null;
   isPlaying: boolean;
   playbackKey: number;
+  onEnded: () => void;
 };
 
 type VisualPoint = Pick<
@@ -20,8 +21,10 @@ export function StarLifeCanvas({
   result,
   isPlaying,
   playbackKey,
+  onEnded,
 }: StarLifeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const progressRef = useRef(0);
   const [activePoint, setActivePoint] = useState<VisualPoint>(() =>
     fallbackPoint(massSolar),
   );
@@ -30,35 +33,44 @@ export function StarLifeCanvas({
     return result?.track ?? [fallbackPoint(massSolar)];
   }, [massSolar, result]);
 
+  // Only a new film starts at the beginning; Pause and Play keep the place.
+  useEffect(() => {
+    progressRef.current = 0;
+  }, [playbackKey, track]);
+
   useEffect(() => {
     let frame = 0;
-    let start = 0;
-    let frozenProgress = 0;
+    let last = 0;
     const durationMs = 11_000;
 
+    if (isPlaying && progressRef.current >= 1) {
+      progressRef.current = 0;
+    }
+
     const tick = (now: number) => {
-      if (!start) {
-        start = now;
+      if (isPlaying && last) {
+        progressRef.current = Math.min(
+          progressRef.current + (now - last) / durationMs,
+          1,
+        );
       }
+      last = now;
 
-      if (isPlaying) {
-        frozenProgress = Math.min((now - start) / durationMs, 1);
-      } else {
-        start = now - frozenProgress * durationMs;
+      setActivePoint(track[Math.floor(progressRef.current * (track.length - 1))]);
+
+      if (!isPlaying) {
+        return;
       }
-
-      const index = Math.min(
-        track.length - 1,
-        Math.floor(frozenProgress * (track.length - 1)),
-      );
-      setActivePoint(track[index]);
-
+      if (track.length > 1 && progressRef.current >= 1) {
+        onEnded();
+        return;
+      }
       frame = requestAnimationFrame(tick);
     };
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [isPlaying, playbackKey, track]);
+  }, [isPlaying, onEnded, playbackKey, track]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

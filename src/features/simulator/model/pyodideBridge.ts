@@ -1,3 +1,4 @@
+import { estimateMainSequenceLifetimeGyr } from "./classifier";
 import { massInputSchema, simulationResultSchema, type MassInput } from "./schema";
 import { PYODIDE_VERSION, STELLAR_MODEL_SOURCE } from "./pythonModel";
 
@@ -75,7 +76,13 @@ export async function simulateStellarEvolution(
   const pyodide = await getPyodide(onStatus);
 
   onStatus("Integrating stellar track");
-  pyodide.globals.set("simulation_input", JSON.stringify(parsedInput));
+  pyodide.globals.set(
+    "simulation_input",
+    JSON.stringify({
+      ...parsedInput,
+      mainSequenceGyr: estimateMainSequenceLifetimeGyr(parsedInput.massSolar),
+    }),
+  );
   const resultJson = await pyodide.runPythonAsync<string>(
     "simulate_stellar_track(simulation_input)",
   );
